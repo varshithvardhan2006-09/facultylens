@@ -60,7 +60,11 @@ if (-not (Test-Path (Join-Path $frontend "node_modules"))) {
 
 # 4. Database reachable (Atlas needs this computer's IP on its access list)
 Push-Location $backend
+# Windows PowerShell 5.1 turns Python's error output into a terminating error under "Stop",
+# which would hide the friendly message below, so relax it for this one check.
+$ErrorActionPreference = "Continue"
 $dbCheck = & $python -c "from pymongo import MongoClient; from app.config import get_settings; s=get_settings(); MongoClient(s.mongodb_uri, serverSelectionTimeoutMS=15000).admin.command('ping'); print('ok')" 2>&1
+$ErrorActionPreference = "Stop"
 Pop-Location
 if (($dbCheck | Select-Object -Last 1) -ne "ok") {
     Fail "the database is not reachable. If you use MongoDB Atlas, add this computer's IP in Atlas > Network Access. If you use a local MongoDB, make sure it is running."
